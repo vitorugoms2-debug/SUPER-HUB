@@ -1,0 +1,847 @@
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+
+local player = Players.LocalPlayer
+local isVisible = false
+local currentTab = "Informações"
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "UniversalHub"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = player:WaitForChild("PlayerGui")
+
+local function createGradient(parent, color1, color2)
+    local gradient = Instance.new("UIGradient")
+    gradient.Color = ColorSequence.new{
+        ColorSequenceKeypoint.new(0, color1 or Color3.fromRGB(59, 130, 246)),
+        ColorSequenceKeypoint.new(1, color2 or Color3.fromRGB(147, 51, 234))
+    }
+    gradient.Rotation = 45
+    gradient.Parent = parent
+    return gradient
+end
+
+local function createNotification(message, type)
+    local notif = Instance.new("Frame")
+    notif.Size = UDim2.new(0, 350, 0, 0)
+    notif.Position = UDim2.new(0.5, -175, 0, -70)
+    notif.AnchorPoint = Vector2.new(0.5, 0)
+    notif.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+    notif.BorderSizePixel = 0
+    notif.Parent = screenGui
+    
+    local notifCorner = Instance.new("UICorner")
+    notifCorner.CornerRadius = UDim.new(0, 12)
+    notifCorner.Parent = notif
+    
+    local notifStroke = Instance.new("UIStroke")
+    if type == "error" then
+        notifStroke.Color = Color3.fromRGB(239, 68, 68)
+    elseif type == "success" then
+        notifStroke.Color = Color3.fromRGB(34, 197, 94)
+    else
+        notifStroke.Color = Color3.fromRGB(59, 130, 246)
+    end
+    notifStroke.Thickness = 2
+    notifStroke.Parent = notif
+    
+    local icon = "ℹ️"
+    if type == "error" then icon = "❌"
+    elseif type == "success" then icon = "✅"
+    elseif type == "warning" then icon = "⚠️" end
+    
+    local notifText = Instance.new("TextLabel")
+    notifText.Size = UDim2.new(1, -20, 1, 0)
+    notifText.Position = UDim2.new(0, 10, 0, 0)
+    notifText.BackgroundTransparency = 1
+    notifText.Text = icon .. " " .. message
+    notifText.TextColor3 = Color3.fromRGB(255, 255, 255)
+    notifText.TextSize = 15
+    notifText.Font = Enum.Font.GothamBold
+    notifText.TextWrapped = true
+    notifText.Parent = notif
+    
+    local tweenIn1 = TweenService:Create(notif, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 350, 0, 60)
+    })
+    local tweenIn2 = TweenService:Create(notif, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0.5, -175, 0, 20)
+    })
+    tweenIn1:Play()
+    tweenIn2:Play()
+    
+    task.wait(3)
+    local tweenOut = TweenService:Create(notif, TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.In), {
+        Position = UDim2.new(0.5, -175, 0, -80),
+        Size = UDim2.new(0, 350, 0, 0)
+    })
+    tweenOut:Play()
+    tweenOut.Completed:Connect(function()
+        notif:Destroy()
+    end)
+end
+
+local floatingButton = Instance.new("ImageButton")
+floatingButton.Name = "FloatingButton"
+floatingButton.Size = UDim2.new(0, 0, 0, 0)
+floatingButton.Position = UDim2.new(0.5, 0, 1, 0)
+floatingButton.AnchorPoint = Vector2.new(0.5, 0.5)
+floatingButton.BackgroundColor3 = Color3.fromRGB(30, 30, 35)
+floatingButton.BorderSizePixel = 0
+floatingButton.Image = ""
+floatingButton.Visible = false
+floatingButton.Parent = screenGui
+
+local floatingCorner = Instance.new("UICorner")
+floatingCorner.CornerRadius = UDim.new(1, 0)
+floatingCorner.Parent = floatingButton
+
+local floatingStroke = Instance.new("UIStroke")
+floatingStroke.Color = Color3.fromRGB(59, 130, 246)
+floatingStroke.Thickness = 3
+floatingStroke.Parent = floatingButton
+
+createGradient(floatingButton, Color3.fromRGB(59, 130, 246), Color3.fromRGB(147, 51, 234))
+
+local floatingIcon = Instance.new("TextLabel")
+floatingIcon.Size = UDim2.new(1, 0, 1, 0)
+floatingIcon.BackgroundTransparency = 1
+floatingIcon.Text = "⚡"
+floatingIcon.TextColor3 = Color3.fromRGB(255, 255, 255)
+floatingIcon.TextSize = 35
+floatingIcon.Font = Enum.Font.GothamBold
+floatingIcon.Parent = floatingButton
+
+task.spawn(function()
+    floatingButton.Visible = true
+    
+    local tweenUp = TweenService:Create(floatingButton, TweenInfo.new(1, Enum.EasingStyle.Back, Enum.EasingDirection.Out), {
+        Size = UDim2.new(0, 70, 0, 70),
+        Position = UDim2.new(0.5, 0, 1, -50)
+    })
+    tweenUp:Play()
+    tweenUp.Completed:Wait()
+    
+    local rotateTime = 0
+    local spinning = true
+    
+    local spinConnection = RunService.RenderStepped:Connect(function(deltaTime)
+        if spinning then
+            rotateTime = rotateTime + deltaTime * 180
+            floatingIcon.Rotation = rotateTime
+        end
+    end)
+    
+    task.wait(2)
+    spinning = false
+    
+    local stopRotation = TweenService:Create(floatingIcon, TweenInfo.new(0.3, Enum.EasingStyle.Quad), {
+        Rotation = 0
+    })
+    stopRotation:Play()
+    stopRotation.Completed:Wait()
+    
+    spinConnection:Disconnect()
+    
+    local moveToSide = TweenService:Create(floatingButton, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+        Position = UDim2.new(0, 45, 0.5, 0)
+    })
+    moveToSide:Play()
+    
+    createNotification("Hub carregado com sucesso!", "success")
+end)
+
+local mainPanel = Instance.new("Frame")
+mainPanel.Name = "MainPanel"
+mainPanel.Size = UDim2.new(0, 600, 0, 650)
+mainPanel.Position = UDim2.new(0.5, 0, 0.5, 0)
+mainPanel.AnchorPoint = Vector2.new(0.5, 0.5)
+mainPanel.BackgroundColor3 = Color3.fromRGB(25, 25, 30)
+mainPanel.BorderSizePixel = 0
+mainPanel.Visible = false
+mainPanel.Parent = screenGui
+
+local mainCorner = Instance.new("UICorner")
+mainCorner.CornerRadius = UDim.new(0, 15)
+mainCorner.Parent = mainPanel
+
+local mainStroke = Instance.new("UIStroke")
+mainStroke.Color = Color3.fromRGB(59, 130, 246)
+mainStroke.Thickness = 2
+mainStroke.Parent = mainPanel
+
+local header = Instance.new("Frame")
+header.Name = "Header"
+header.Size = UDim2.new(1, 0, 0, 70)
+header.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+header.BorderSizePixel = 0
+header.Parent = mainPanel
+
+local headerCorner = Instance.new("UICorner")
+headerCorner.CornerRadius = UDim.new(0, 15)
+headerCorner.Parent = header
+
+local headerBottom = Instance.new("Frame")
+headerBottom.Size = UDim2.new(1, 0, 0, 15)
+headerBottom.Position = UDim2.new(0, 0, 1, -15)
+headerBottom.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+headerBottom.BorderSizePixel = 0
+headerBottom.Parent = header
+
+local headerTitle = Instance.new("TextLabel")
+headerTitle.Size = UDim2.new(1, -20, 0, 35)
+headerTitle.Position = UDim2.new(0, 10, 0, 10)
+headerTitle.BackgroundTransparency = 1
+headerTitle.Text = "⚡ Universal Commands Hub"
+headerTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+headerTitle.TextSize = 24
+headerTitle.Font = Enum.Font.GothamBold
+headerTitle.TextXAlignment = Enum.TextXAlignment.Left
+headerTitle.Parent = header
+
+local headerSubtitle = Instance.new("TextLabel")
+headerSubtitle.Size = UDim2.new(1, -20, 0, 20)
+headerSubtitle.Position = UDim2.new(0, 10, 0, 45)
+headerSubtitle.BackgroundTransparency = 1
+headerSubtitle.Text = "v1.0 • Desenvolvido por você"
+headerSubtitle.TextColor3 = Color3.fromRGB(150, 150, 150)
+headerSubtitle.TextSize = 12
+headerSubtitle.Font = Enum.Font.Gotham
+headerSubtitle.TextXAlignment = Enum.TextXAlignment.Left
+headerSubtitle.Parent = header
+
+local closeButton = Instance.new("TextButton")
+closeButton.Size = UDim2.new(0, 45, 0, 45)
+closeButton.Position = UDim2.new(1, -55, 0, 12.5)
+closeButton.BackgroundColor3 = Color3.fromRGB(45, 45, 50)
+closeButton.BorderSizePixel = 0
+closeButton.Text = "✕"
+closeButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+closeButton.TextSize = 22
+closeButton.Font = Enum.Font.GothamBold
+closeButton.Parent = header
+
+local closeCorner = Instance.new("UICorner")
+closeCorner.CornerRadius = UDim.new(0, 10)
+closeCorner.Parent = closeButton
+
+local tabContainer = Instance.new("Frame")
+tabContainer.Name = "TabContainer"
+tabContainer.Size = UDim2.new(1, -20, 0, 50)
+tabContainer.Position = UDim2.new(0, 10, 0, 80)
+tabContainer.BackgroundTransparency = 1
+tabContainer.Parent = mainPanel
+
+local tabLayout = Instance.new("UIListLayout")
+tabLayout.FillDirection = Enum.FillDirection.Horizontal
+tabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Left
+tabLayout.Padding = UDim.new(0, 10)
+tabLayout.Parent = tabContainer
+
+local contentFrame = Instance.new("Frame")
+contentFrame.Name = "ContentFrame"
+contentFrame.Size = UDim2.new(1, -20, 1, -150)
+contentFrame.Position = UDim2.new(0, 10, 0, 140)
+contentFrame.BackgroundTransparency = 1
+contentFrame.Parent = mainPanel
+
+local tabs = {}
+local tabButtons = {}
+
+local function createTab(name, icon)
+    local tab = Instance.new("TextButton")
+    tab.Name = name .. "Tab"
+    tab.Size = UDim2.new(0, 280, 1, 0)
+    tab.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    tab.BorderSizePixel = 0
+    tab.Text = icon .. " " .. name
+    tab.TextColor3 = Color3.fromRGB(200, 200, 200)
+    tab.TextSize = 16
+    tab.Font = Enum.Font.GothamBold
+    tab.Parent = tabContainer
+    
+    local tabCorner = Instance.new("UICorner")
+    tabCorner.CornerRadius = UDim.new(0, 10)
+    tabCorner.Parent = tab
+    
+    if name == "Informações" then
+        tab.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
+        tab.TextColor3 = Color3.fromRGB(255, 255, 255)
+        createGradient(tab, Color3.fromRGB(59, 130, 246), Color3.fromRGB(147, 51, 234))
+    end
+    
+    local content = Instance.new("ScrollingFrame")
+    content.Name = name .. "Content"
+    content.Size = UDim2.new(1, 0, 1, 0)
+    content.BackgroundTransparency = 1
+    content.BorderSizePixel = 0
+    content.ScrollBarThickness = 8
+    content.ScrollBarImageColor3 = Color3.fromRGB(59, 130, 246)
+    content.CanvasSize = UDim2.new(0, 0, 0, 0)
+    content.Visible = (name == "Informações")
+    content.Parent = contentFrame
+    
+    local contentLayout = Instance.new("UIListLayout")
+    contentLayout.Padding = UDim.new(0, 12)
+    contentLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    contentLayout.Parent = content
+    
+    contentLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        content.CanvasSize = UDim2.new(0, 0, 0, contentLayout.AbsoluteContentSize.Y + 15)
+    end)
+    
+    tabs[name] = content
+    tabButtons[name] = tab
+    
+    return tab
+end
+
+local infoTab = createTab("Informações", "ℹ️")
+local commandsTab = createTab("Comandos", "⚡")
+
+local infoContent = tabs["Informações"]
+
+local infoBox = Instance.new("Frame")
+infoBox.Size = UDim2.new(1, 0, 0, 350)
+infoBox.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+infoBox.BorderSizePixel = 0
+infoBox.Parent = infoContent
+
+local infoCorner = Instance.new("UICorner")
+infoCorner.CornerRadius = UDim.new(0, 12)
+infoCorner.Parent = infoBox
+
+local infoStroke = Instance.new("UIStroke")
+infoStroke.Color = Color3.fromRGB(59, 130, 246)
+infoStroke.Thickness = 2
+infoStroke.Parent = infoBox
+
+local infoTitle = Instance.new("TextLabel")
+infoTitle.Size = UDim2.new(1, -30, 0, 40)
+infoTitle.Position = UDim2.new(0, 15, 0, 15)
+infoTitle.BackgroundTransparency = 1
+infoTitle.Text = "📋 Informações do Hub"
+infoTitle.TextColor3 = Color3.fromRGB(59, 130, 246)
+infoTitle.TextSize = 20
+infoTitle.Font = Enum.Font.GothamBold
+infoTitle.TextXAlignment = Enum.TextXAlignment.Left
+infoTitle.Parent = infoBox
+
+local infoText = Instance.new("TextLabel")
+infoText.Size = UDim2.new(1, -30, 1, -70)
+infoText.Position = UDim2.new(0, 15, 0, 60)
+infoText.BackgroundTransparency = 1
+infoText.Text = [[Olá caro jogador,
+
+O hub está em desenvolvimento, e ele terá ainda muitas alterações, agradeço a compreensão.
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+📌 Para usar comandos é fácil!
+
+Apenas escrever no chat o comando mas antes do comando um ";", exemplo:
+
+;fly me
+
+━━━━━━━━━━━━━━━━━━━━━━
+
+Explore a aba "Comandos" para ver todos os comandos disponíveis no momento!]]
+infoText.TextColor3 = Color3.fromRGB(200, 200, 200)
+infoText.TextSize = 15
+infoText.Font = Enum.Font.Gotham
+infoText.TextWrapped = true
+infoText.TextXAlignment = Enum.TextXAlignment.Left
+infoText.TextYAlignment = Enum.TextYAlignment.Top
+infoText.Parent = infoBox
+
+local commandsContent = tabs["Comandos"]
+
+local commandsList = {
+    {cmd = ";fly [player]", desc = "Ativa o fly no jogador"},
+    {cmd = ";speed [player] [valor]", desc = "Define a velocidade do jogador"},
+    {cmd = ";kill [player]", desc = "Mata o jogador"},
+    {cmd = ";fling [player]", desc = "Arremessa o jogador"},
+    {cmd = ";explode [player]", desc = "Explode o jogador"},
+    {cmd = ";jail [player]", desc = "Prende o jogador"},
+    {cmd = ";ice [player]", desc = "Congela o jogador"},
+    {cmd = ";announcement [texto]", desc = "Cria um anúncio na tela"},
+    {cmd = ";god [player]", desc = "Ativa modo God"},
+    {cmd = ";invisible [player]", desc = "Torna invisível"},
+    {cmd = ";teleport [player] [target]", desc = "Teleporta um jogador para outro"},
+    {cmd = ";sparkles [player]", desc = "Adiciona sparkles"},
+    {cmd = ";fire [player]", desc = "Adiciona fogo"},
+    {cmd = ";unfly [player]", desc = "Desativa o fly"},
+    {cmd = ";unjail [player]", desc = "Remove da prisão"},
+    {cmd = ";unfire [player]", desc = "Remove o fogo"}
+}
+
+for i, command in pairs(commandsList) do
+    local commandFrame = Instance.new("Frame")
+    commandFrame.Size = UDim2.new(1, 0, 0, 85)
+    commandFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+    commandFrame.BorderSizePixel = 0
+    commandFrame.LayoutOrder = i
+    commandFrame.Parent = commandsContent
+    
+    local commandCorner = Instance.new("UICorner")
+    commandCorner.CornerRadius = UDim.new(0, 10)
+    commandCorner.Parent = commandFrame
+    
+    local commandTitle = Instance.new("TextLabel")
+    commandTitle.Size = UDim2.new(1, -20, 0, 30)
+    commandTitle.Position = UDim2.new(0, 10, 0, 10)
+    commandTitle.BackgroundTransparency = 1
+    commandTitle.Text = command.cmd
+    commandTitle.TextColor3 = Color3.fromRGB(59, 130, 246)
+    commandTitle.TextSize = 16
+    commandTitle.Font = Enum.Font.GothamBold
+    commandTitle.TextXAlignment = Enum.TextXAlignment.Left
+    commandTitle.Parent = commandFrame
+    
+    local commandDesc = Instance.new("TextLabel")
+    commandDesc.Size = UDim2.new(1, -20, 0, 35)
+    commandDesc.Position = UDim2.new(0, 10, 0, 45)
+    commandDesc.BackgroundTransparency = 1
+    commandDesc.Text = "📝 " .. command.desc
+    commandDesc.TextColor3 = Color3.fromRGB(180, 180, 180)
+    commandDesc.TextSize = 14
+    commandDesc.Font = Enum.Font.Gotham
+    commandDesc.TextWrapped = true
+    commandDesc.TextXAlignment = Enum.TextXAlignment.Left
+    commandDesc.TextYAlignment = Enum.TextYAlignment.Top
+    commandDesc.Parent = commandFrame
+end
+
+local function switchTab(tabName)
+    currentTab = tabName
+    
+    for name, content in pairs(tabs) do
+        content.Visible = (name == tabName)
+    end
+    
+    for name, button in pairs(tabButtons) do
+        if name == tabName then
+            button.BackgroundColor3 = Color3.fromRGB(59, 130, 246)
+            button.TextColor3 = Color3.fromRGB(255, 255, 255)
+            if not button:FindFirstChildOfClass("UIGradient") then
+                createGradient(button, Color3.fromRGB(59, 130, 246), Color3.fromRGB(147, 51, 234))
+            end
+        else
+            button.BackgroundColor3 = Color3.fromRGB(35, 35, 40)
+            button.TextColor3 = Color3.fromRGB(200, 200, 200)
+            if button:FindFirstChildOfClass("UIGradient") then
+                button:FindFirstChildOfClass("UIGradient"):Destroy()
+            end
+        end
+    end
+end
+
+infoTab.MouseButton1Click:Connect(function() switchTab("Informações") end)
+commandsTab.MouseButton1Click:Connect(function() switchTab("Comandos") end)
+
+floatingButton.MouseButton1Click:Connect(function()
+    isVisible = not isVisible
+    
+    if isVisible then
+        mainPanel.Visible = true
+        mainPanel.Size = UDim2.new(0, 0, 0, 0)
+        
+        local tween = TweenService:Create(mainPanel, TweenInfo.new(0.5, Enum.EasingStyle.Elastic, Enum.EasingDirection.Out), {
+            Size = UDim2.new(0, 600, 0, 650)
+        })
+        tween:Play()
+    else
+        local tween = TweenService:Create(mainPanel, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+            Size = UDim2.new(0, 0, 0, 0)
+        })
+        tween:Play()
+        tween.Completed:Connect(function()
+            mainPanel.Visible = false
+        end)
+    end
+end)
+
+closeButton.MouseButton1Click:Connect(function()
+    isVisible = false
+    local tween = TweenService:Create(mainPanel, TweenInfo.new(0.4, Enum.EasingStyle.Back, Enum.EasingDirection.In), {
+        Size = UDim2.new(0, 0, 0, 0)
+    })
+    tween:Play()
+    tween.Completed:Connect(function()
+        mainPanel.Visible = false
+    end)
+end)
+
+local function getPlayer(name)
+    name = name:lower()
+    if name == "me" then
+        return player
+    end
+    
+    for _, plr in pairs(Players:GetPlayers()) do
+        if plr.Name:lower():sub(1, #name) == name or plr.DisplayName:lower():sub(1, #name) == name then
+            return plr
+        end
+    end
+    return nil
+end
+
+local function executeCommand(message)
+    if not message:sub(1, 1) == ";" then return end
+    
+    local args = message:sub(2):split(" ")
+    local cmd = args[1]:lower()
+    
+    if cmd == "fly" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            local char = target.Character
+            local humanoid = char:FindFirstChild("Humanoid")
+            local rootPart = char:FindFirstChild("HumanoidRootPart")
+            
+            if humanoid and rootPart then
+                local bodyVelocity = Instance.new("BodyVelocity")
+                bodyVelocity.Name = "FlyVelocity"
+                bodyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)
+                bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+                bodyVelocity.Parent = rootPart
+                
+                local bodyGyro = Instance.new("BodyGyro")
+                bodyGyro.Name = "FlyGyro"
+                bodyGyro.MaxTorque = Vector3.new(100000, 100000, 100000)
+                bodyGyro.P = 10000
+                bodyGyro.Parent = rootPart
+                
+                createNotification("Fly ativado em " .. target.Name .. "! Use WASD para voar", "success")
+            else
+                createNotification("Erro ao ativar fly!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "unfly" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                if rootPart:FindFirstChild("FlyVelocity") then
+                    rootPart.FlyVelocity:Destroy()
+                end
+                if rootPart:FindFirstChild("FlyGyro") then
+                    rootPart.FlyGyro:Destroy()
+                end
+                createNotification("Fly desativado em " .. target.Name, "success")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "speed" then
+        local target = getPlayer(args[2] or "me")
+        local speed = tonumber(args[3]) or 50
+        if target and target.Character then
+            local humanoid = target.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.WalkSpeed = speed
+                createNotification("Velocidade de " .. target.Name .. " alterada para " .. speed, "success")
+            else
+                createNotification("Humanoid não encontrado!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "kill" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            local humanoid = target.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.Health = 0
+                createNotification(target.Name .. " foi eliminado", "success")
+            else
+                createNotification("Humanoid não encontrado!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "fling" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                local bodyVelocity = Instance.new("BodyVelocity")
+                bodyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)
+                bodyVelocity.Velocity = Vector3.new(math.random(-100, 100), 100, math.random(-100, 100))
+                bodyVelocity.Parent = rootPart
+                
+                task.wait(0.5)
+                bodyVelocity:Destroy()
+                
+                createNotification(target.Name .. " foi arremessado!", "success")
+            else
+                createNotification("HumanoidRootPart não encontrado!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "explode" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                local explosion = Instance.new("Explosion")
+                explosion.Position = rootPart.Position
+                explosion.BlastRadius = 10
+                explosion.BlastPressure = 500000
+                explosion.Parent = workspace
+                createNotification(target.Name .. " explodiu!", "success")
+            else
+                createNotification("HumanoidRootPart não encontrado!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "jail" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                local jail = Instance.new("Part")
+                jail.Name = "Jail"
+                jail.Size = Vector3.new(8, 8, 8)
+                jail.Position = rootPart.Position
+                jail.Anchored = true
+                jail.Transparency = 0.5
+                jail.Material = Enum.Material.Glass
+                jail.BrickColor = BrickColor.new("Really black")
+                jail.CanCollide = true
+                jail.Parent = workspace
+                
+                rootPart.CFrame = CFrame.new(jail.Position + Vector3.new(0, -2, 0))
+                
+                createNotification(target.Name .. " foi preso!", "success")
+            else
+                createNotification("HumanoidRootPart não encontrado!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "unjail" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            for _, obj in pairs(workspace:GetChildren()) do
+                if obj.Name == "Jail" and obj:IsA("Part") then
+                    obj:Destroy()
+                end
+            end
+            createNotification(target.Name .. " foi libertado!", "success")
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "ice" or cmd == "freeze" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            for _, part in pairs(target.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Anchored = true
+                end
+            end
+            createNotification(target.Name .. " foi congelado!", "success")
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "unfreeze" or cmd == "thaw" or cmd == "unice" then
+        local target = getPlayer(args[2])
+        if target and target.Character then
+            for _, part in pairs(target.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Anchored = false
+                end
+            end
+            createNotification(target.Name .. " foi descongelado!", "success")
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "god" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            local humanoid = target.Character:FindFirstChild("Humanoid")
+            if humanoid then
+                humanoid.MaxHealth = math.huge
+                humanoid.Health = math.huge
+                createNotification("God mode ativado em " .. target.Name, "success")
+            else
+                createNotification("Humanoid não encontrado!", "error")
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "invisible" or cmd == "invis" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            for _, part in pairs(target.Character:GetDescendants()) do
+                if part:IsA("BasePart") or part:IsA("Decal") then
+                    part.Transparency = 1
+                end
+            end
+            createNotification(target.Name .. " está invisível!", "success")
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "visible" or cmd == "vis" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            for _, part in pairs(target.Character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 0
+                elseif part:IsA("Decal") then
+                    part.Transparency = 0
+                end
+            end
+            createNotification(target.Name .. " está visível!", "success")
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "teleport" or cmd == "tp" then
+        local target = getPlayer(args[2])
+        local destination = getPlayer(args[3])
+        
+        if target and destination and target.Character and destination.Character then
+            local targetRoot = target.Character:FindFirstChild("HumanoidRootPart")
+            local destRoot = destination.Character:FindFirstChild("HumanoidRootPart")
+            
+            if targetRoot and destRoot then
+                targetRoot.CFrame = destRoot.CFrame + Vector3.new(3, 0, 0)
+                createNotification(target.Name .. " teleportado para " .. destination.Name, "success")
+            else
+                createNotification("Erro ao teleportar!", "error")
+            end
+        else
+            createNotification("Um ou ambos jogadores não encontrados!", "error")
+        end
+        
+    elseif cmd == "sparkles" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                if not rootPart:FindFirstChild("Sparkles") then
+                    local sparkles = Instance.new("Sparkles")
+                    sparkles.Parent = rootPart
+                    createNotification("Sparkles adicionado em " .. target.Name, "success")
+                else
+                    createNotification(target.Name .. " já tem sparkles!", "warning")
+                end
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "fire" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            local rootPart = target.Character:FindFirstChild("HumanoidRootPart")
+            if rootPart then
+                if not rootPart:FindFirstChild("Fire") then
+                    local fire = Instance.new("Fire")
+                    fire.Parent = rootPart
+                    createNotification("Fogo adicionado em " .. target.Name, "success")
+                else
+                    createNotification(target.Name .. " já está pegando fogo!", "warning")
+                end
+            end
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "unfire" then
+        local target = getPlayer(args[2] or "me")
+        if target and target.Character then
+            for _, obj in pairs(target.Character:GetDescendants()) do
+                if obj:IsA("Fire") then
+                    obj:Destroy()
+                end
+            end
+            createNotification("Fogo removido de " .. target.Name, "success")
+        else
+            createNotification("Jogador não encontrado!", "error")
+        end
+        
+    elseif cmd == "announcement" or cmd == "announce" then
+        local text = table.concat(args, " ", 2)
+        if text and text ~= "" then
+            createNotification(text, "info")
+        else
+            createNotification("Digite um texto para o anúncio!", "error")
+        end
+        
+    else
+        createNotification("Comando '" .. cmd .. "' não encontrado!", "error")
+    end
+end
+
+local UserInputService = game:GetService("UserInputService")
+
+RunService.Heartbeat:Connect(function()
+    local char = player.Character
+    if char then
+        local rootPart = char:FindFirstChild("HumanoidRootPart")
+        if rootPart and rootPart:FindFirstChild("FlyVelocity") then
+            local bodyVelocity = rootPart.FlyVelocity
+            local bodyGyro = rootPart.FlyGyro
+            local cam = workspace.CurrentCamera
+            local moveDirection = Vector3.new()
+            
+            if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+                moveDirection = moveDirection + cam.CFrame.LookVector
+            end
+            if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+                moveDirection = moveDirection - cam.CFrame.LookVector
+            end
+            if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+                moveDirection = moveDirection - cam.CFrame.RightVector
+            end
+            if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+                moveDirection = moveDirection + cam.CFrame.RightVector
+            end
+            if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+                moveDirection = moveDirection + Vector3.new(0, 1, 0)
+            end
+            if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then
+                moveDirection = moveDirection - Vector3.new(0, 1, 0)
+            end
+            
+            if moveDirection.Magnitude > 0 then
+                bodyVelocity.Velocity = moveDirection.Unit * 50
+            else
+                bodyVelocity.Velocity = Vector3.new(0, 0, 0)
+            end
+            
+            if bodyGyro then
+                bodyGyro.CFrame = cam.CFrame
+            end
+        end
+    end
+end)
+
+player.Chatted:Connect(function(message)
+    if message:sub(1, 1) == ";" then
+        executeCommand(message)
+    end
+end)
+
+print("✅ Universal Commands Hub carregado!")
+print("⚡ Use ; antes dos comandos no chat")
